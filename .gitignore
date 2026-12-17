@@ -1,0 +1,15 @@
+# Maven, Node et Angular
+target/
+node_modules/
+dist/
+.angular/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.log
+
+# Keycloak est téléchargé, pas versionné
+keycloak-19.0.3/
+.env
