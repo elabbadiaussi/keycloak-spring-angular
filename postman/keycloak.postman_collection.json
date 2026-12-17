@@ -1,0 +1,346 @@
+{
+  "info": {
+    "name": "Keycloak Spring Angular",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "realm",
+      "value": "bdcc-realm"
+    },
+    {
+      "key": "clientId",
+      "value": "ecom-client"
+    },
+    {
+      "key": "clientSecret",
+      "value": "ecom-client-secret"
+    },
+    {
+      "key": "inventory",
+      "value": "http://localhost:8087"
+    },
+    {
+      "key": "orders",
+      "value": "http://localhost:8088"
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "userRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "adminRefreshToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Partie 1 - Jetons",
+      "item": [
+        {
+          "name": "Mot de passe : user1",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "user1"
+                },
+                {
+                  "key": "password",
+                  "value": "1234"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', body.access_token);",
+                  "pm.collectionVariables.set('userRefreshToken', body.refresh_token);",
+                  "const decode = t => JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "console.log('Access Token', decode(body.access_token));",
+                  "console.log('Refresh Token', decode(body.refresh_token));",
+                  "console.log('expires_in', body.expires_in, 'refresh_expires_in', body.refresh_expires_in);",
+                  "pm.test('rôle USER seulement', () => { const roles = decode(body.access_token).realm_access.roles; pm.expect(roles).to.include('USER').and.not.include('ADMIN'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mot de passe : admin1",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "admin1"
+                },
+                {
+                  "key": "password",
+                  "value": "1234"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', body.access_token);",
+                  "pm.collectionVariables.set('adminRefreshToken', body.refresh_token);",
+                  "const decode = t => JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "console.log('Access Token', decode(body.access_token));",
+                  "console.log('Refresh Token', decode(body.refresh_token));",
+                  "console.log('expires_in', body.expires_in, 'refresh_expires_in', body.refresh_expires_in);",
+                  "pm.test('rôles USER et ADMIN', () => pm.expect(decode(body.access_token).realm_access.roles).to.include.members(['USER', 'ADMIN']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mot de passe incorrect",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "user1"
+                },
+                {
+                  "key": "password",
+                  "value": "faux"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "refresh_token"
+                },
+                {
+                  "key": "refresh_token",
+                  "value": "{{userRefreshToken}}"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const old = pm.collectionVariables.get('userToken');",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userToken', body.access_token);",
+                  "pm.collectionVariables.set('userRefreshToken', body.refresh_token);",
+                  "pm.test('nouveau jeton', () => pm.expect(body.access_token).to.not.eql(old));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client ID et Client Secret",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const decode = t => JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "console.log('Access Token', decode(body.access_token));",
+                  "pm.test('pas de Refresh Token', () => pm.expect(body).to.not.have.property('refresh_token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Client Secret incorrect",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "faux"
+                }
+              ]
+            },
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clés publiques de signature",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak}}/realms/{{realm}}/protocol/openid-connect/certs",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
